@@ -324,6 +324,38 @@ try:
                 if (!out.geprueft) out.touch_verstoesse.push({ fehler: 'kein Block gemessen' });
                 return out;
             }"""))
+        # ── Beschriftung neben den Griffmarken (Restfund 24.11., 13-zeitplan) ──
+        # Jede Griffmarke sitzt mittig in ihrem 24-px-Griff. Der sichtbare Text
+        # einer Blockbeschriftung (Textlauf, auf den Inhaltskasten beschnitten)
+        # darf keine Marke im Griff innerhalb des Blocks schneiden.
+        ui["beschriftung_griffe"] = regeln.lauf_breiten(
+            page, themen=("light",),
+            messung=lambda p: p.evaluate("""() => {
+                const sr = window.__card.shadowRoot, out = { ueberlappung: [], geprueft: 0, gekuerzt: 0 };
+                for (const block of sr.querySelectorAll('.track > .block')) {
+                  const b = block.getBoundingClientRect();
+                  const marken = [...block.querySelectorAll('.handle')]
+                    .filter((h) => getComputedStyle(h).display !== 'none')
+                    .map((h) => { const r = h.getBoundingClientRect(); return (r.left + r.right) / 2; })
+                    .filter((x) => x > b.left && x < b.right);
+                  for (const cap of block.querySelectorAll('.cap-short, .cap-full')) {
+                    const cs = getComputedStyle(cap);
+                    if (cs.display === 'none' || !cap.textContent) continue;
+                    out.geprueft++;
+                    if (cap.scrollWidth > cap.clientWidth) out.gekuerzt++;
+                    const r = cap.getBoundingClientRect(), range = document.createRange();
+                    range.selectNodeContents(cap);
+                    const t = range.getBoundingClientRect();
+                    const l = Math.max(t.left, r.left + parseFloat(cs.paddingLeft));
+                    const rr = Math.min(t.right, r.right - parseFloat(cs.paddingRight));
+                    const treffer = marken.filter((x) => x >= l - 1 && x <= rr + 1);
+                    if (treffer.length) out.ueberlappung.push({ name: block.getAttribute('aria-label'),
+                      text: cap.textContent, text_l: Math.round(l), text_r: Math.round(rr),
+                      marken: treffer.map(Math.round) });
+                  }
+                }
+                return out;
+            }"""))
         for lauf in ui["laeufe"]:
             page.set_viewport_size({"width": lauf["breite"], "height": 1200})
             page.evaluate("(t) => { document.documentElement.dataset.theme = t; }",

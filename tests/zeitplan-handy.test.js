@@ -139,3 +139,31 @@ test("M24: outward grips of neighbouring blocks split the gap and never overlap"
   assert.match(narrow, /\.block\.near-start \.handle\.start \{[^}]*left: calc\(-1 \* var\(--grip-room-start\)\);[^}]*width: var\(--grip-room-start\);/);
   assert.match(narrow, /\.block\.near-end \.handle\.end \{[^}]*right: calc\(-1 \* var\(--grip-room-end\)\);[^}]*width: var\(--grip-room-end\);/);
 });
+
+// Run karten-20261124-142858 (13-zeitplan, 480 px): "08:00" sat under both grip marks of a
+// 52 px block. The marks sit 12 px in from each edge; captions keep 16 px clear and only show
+// where the text fits between them. Read-only blocks have no grips and keep the old steps.
+test("Restfund 24.11.: block captions keep clear of the grip marks", () => {
+  const css = SOURCE.slice(SOURCE.indexOf("class BuschScheduleCard"), SOURCE.indexOf("class BuschScheduleCardEditor"));
+  assert.match(css, /\.block \.cap-short, \.block \.cap-full \{[^}]*box-sizing: border-box;[^}]*padding: 0 var\(--ha-space-4, 16px\);/);
+  assert.match(css, /\.readonly \.block \.cap-short, \.readonly \.block \.cap-full \{ padding: 0; \}/);
+  assert.match(css, /@container \(min-width: 68px\) \{ \.block \.cap-short \{ display: inline-block; \} \}/);
+  assert.match(css, /@container \(min-width: 108px\) \{\s*\.block \.cap-short \{ display: none; \}\s*\.block \.cap-full \{ display: inline-block; \}/);
+  assert.match(css, /@container \(min-width: 44px\) \{ \.readonly \.block \.cap-short \{ display: inline-block; \} \}/);
+});
+
+// Dark dialog (13-zeitplan dark): `color-scheme: light dark` on the time field followed the OS,
+// so on a light OS the native clock icon was drawn dark on the dark field.
+test("Restfund 24.11.: the native time field follows HA's theme, not the OS preference", () => {
+  const css = SOURCE.slice(SOURCE.indexOf("class BuschScheduleCard"), SOURCE.indexOf("class BuschScheduleCardEditor"));
+  assert.doesNotMatch(css, /color-scheme: light dark/);
+  const env = kit.createEnvironment({ language: "de" });
+  kit.loadScript(BUNDLE, { globals: env });
+  const card = env.document.createElement("busch-schedule-card");
+  card.hass = { locale: { language: "de" }, themes: { darkMode: true }, states: {} };
+  assert.equal(card.style.colorScheme, "dark");
+  card.hass = { locale: { language: "de" }, themes: { darkMode: false }, states: {} };
+  assert.equal(card.style.colorScheme, "light");
+  card.hass = { locale: { language: "de" }, states: {} };
+  assert.equal(card.style.colorScheme, "light", "without a theme flag the last value stays");
+});

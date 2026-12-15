@@ -1237,7 +1237,7 @@ class BuschSmartQueries {
 }
 /* END BUSCH SHARED CORE */
 
-const CARD_VERSION = "0.31.1";
+const CARD_VERSION = "0.31.2";
 
 /*
  * #1011 Kartenwähler: Vorgaben für getStubConfig aus EINEM Durchlauf über
@@ -1915,6 +1915,9 @@ class BuschScheduleCard extends HTMLElement {
   set hass(hass) {
     const previous = this._hass;
     this._hass = hass;
+    // Native controls (time field clock, picker) follow HA's theme, not the OS preference.
+    const dark = hass?.themes?.darkMode;
+    if (typeof dark === "boolean") this.style.colorScheme = dark ? "dark" : "light";
     if (!this._config) return;
     if (!previous || buschSprache(previous) !== buschSprache(hass)) {
       // Beim Aufbau gab es noch keinen `hass` und damit keine Sprache. Die
@@ -2540,11 +2543,20 @@ class BuschScheduleCard extends HTMLElement {
           text-overflow: ellipsis;
           white-space: nowrap;
           min-width: 0;
+          /* Clear of the grip marks (12 px in from each edge); read-only has no grips. */
+          box-sizing: border-box;
+          padding: 0 var(--ha-space-4, 16px);
         }
-        @container (min-width: 44px) { .block .cap-short { display: inline-block; } }
-        @container (min-width: 88px) {
+        .readonly .block .cap-short, .readonly .block .cap-full { padding: 0; }
+        @container (min-width: 68px) { .block .cap-short { display: inline-block; } }
+        @container (min-width: 108px) {
           .block .cap-short { display: none; }
           .block .cap-full { display: inline-block; }
+        }
+        @container (min-width: 44px) { .readonly .block .cap-short { display: inline-block; } }
+        @container (min-width: 88px) {
+          .readonly .block .cap-short { display: none; }
+          .readonly .block .cap-full { display: inline-block; }
         }
         .block.dragging { cursor: grabbing; opacity: 0.9; }
         .readonly .block { cursor: default; }
@@ -2687,7 +2699,6 @@ class BuschScheduleCard extends HTMLElement {
           border: 1px solid var(--divider-color);
           background: var(--card-background-color, #fff);
           color: var(--primary-text-color);
-          color-scheme: light dark;
           min-width: 0;
         }
         .fields input:focus-visible {
