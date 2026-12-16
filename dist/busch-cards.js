@@ -1,5 +1,4 @@
-/* BEGIN BUSCH SHARED UI 0.5.3 sha256:0c02d26db175145327cecc2ee2db5a44fef850a8bb7af07c913af77f977d386f */
-/** Busch UI 0.5.3 — standalone Vanilla source. Synchronized verbatim, never imported at runtime. */
+/* BEGIN BUSCH SHARED UI 0.5.3 sha256:dd2fd00b90b36d4e1552b7fe4626028b695f9efd265af05172b54c329d64b510 */
 const BuschUI = (() => {
   const sourceVersion = '0.5.3';
   const cloneConfig = value => Array.isArray(value) ? value.map(cloneConfig)
@@ -53,7 +52,6 @@ const BuschUI = (() => {
       const next=cloneConfig(config);this._config=next;emitConfigChanged(this,next,options);return next;
     }
   }
-  // HA supplies no echo ID: match the earliest unacknowledged equal snapshot.
   const createEchoState=()=>({pending:[],received:new Set(),stale:[]});
   function queueEcho(state,config) {state.pending.push(cloneConfig(config));}
   function acceptEcho(state,next,current) {
@@ -71,15 +69,12 @@ const BuschUI = (() => {
     return !configsEqual(current,next);
   }
   function resolveMedia(config={},metadata={},defaultIcon='mdi:devices') {
-    // Allow list (S7.2): http(s), scheme-less relative or same-origin paths, raster data images.
-    // Browsers drop tab/newline inside URLs and leading control characters, so the scheme is checked without them.
     const safe=value=>{if(typeof value!=='string'||!value.trim())return null;const url=value.trim(),bare=url.replace(/[\t\n\r]/g,'').replace(/^[\u0000-\u0020]+/,'');
       return !/^[a-z][a-z0-9+.-]*:/i.test(bare)||/^(?:https?:|data:image\/(?:png|jpeg|webp|gif)[;,])/i.test(bare)?url:null;};
     const available=[metadata.entity_picture,metadata.device_picture,metadata.picture].map(safe).filter(Boolean),custom=safe(config.image),mode=config.display_mode||'auto';
     const images=mode==='icon'?[]:[...new Set((mode==='image'?[custom,...available]:[...available,custom]).filter(Boolean))];
     return {image:images[0]||null,images,icon:config.icon||metadata.icon||defaultIcon};
   }
-  /** Card-side action gate (M16/M17). 'user' always may act; 'admin' only when the card opts in with admin_actions: true. Not a security boundary. */
   function mayAct(hass,config,level='admin') {
     if (level==='user') return true;
     return !(config?.admin_actions===true&&hass?.user?.is_admin!==true);
@@ -94,7 +89,6 @@ const BuschUI = (() => {
     };
     next();return holder;
   }
-  // Own keys only (M19 remainder): 'constructor' or '__proto__' must not reach a class name.
   const STATUS_SEMANTICS=Object.freeze({success:'success',running:'success',online:'success',connected:'success',on:'success',idle:'warning',warning:'warning',partial:'warning',starting:'warning',stopping:'warning',paused:'warning',blocked:'warning',suspended:'warning',error:'error',failed:'error',neutral:'neutral',stopped:'neutral',offline:'neutral',disconnected:'neutral',off:'neutral',unavailable:'unavailable',unknown:'unknown'});
   function statusSemantic(status) {
     return typeof status==='string'&&Object.hasOwn(STATUS_SEMANTICS,status)?STATUS_SEMANTICS[status]:'unknown';
@@ -102,7 +96,6 @@ const BuschUI = (() => {
   function statusBadge(status,text,classPrefix='status-') {
     const badge=document.createElement('span');badge.className='status-badge '+classPrefix+statusSemantic(status);badge.textContent=text;return badge;
   }
-  // M67: one formatter per locale and options (building one costs far more than formatting).
   const numberFormats=new Map(),DEFAULT_NUMBER='{"maximumFractionDigits":1}';
   function numberFormat(locale,options) {
     const key=locale+'\u0000'+(options===undefined?DEFAULT_NUMBER:JSON.stringify(options));let format=numberFormats.get(key);
@@ -122,8 +115,6 @@ const BuschUI = (() => {
   const ha = {
     form() {
       const form=document.createElement('ha-form');
-      // HA lazy-loads ha-form. Retain its real selector contract and replay
-      // properties after upgrade; a free-text replacement would lose selectors.
       if (typeof customElements!=='undefined' && customElements.get && !customElements.get('ha-form') && customElements.whenDefined) {
         customElements.whenDefined('ha-form').then(()=>{
           const props=['hass','schema','data','computeLabel','computeHelper','computeError','disabled'].filter(key=>Object.hasOwn(form,key)).map(key=>[key,form[key]]);
@@ -147,11 +138,8 @@ const BuschUI = (() => {
     },
   };
   const tokens=Object.freeze({space1:'var(--ha-space-1, 4px)',space2:'var(--ha-space-2, 8px)',space3:'var(--ha-space-3, 12px)',space4:'var(--ha-space-4, 16px)',mediaRadius:'var(--ha-card-border-radius, 12px)',controlMinHeight:'44px',
-    // M63: the single inner radius step and the type scale, as --busch-* hooks over the HA tokens.
     radiusInner:'var(--busch-radius-inner,var(--ha-border-radius-md,8px))',fontSizeS:'var(--busch-font-size-s,var(--ha-font-size-s,12px))',
     fontSizeM:'var(--busch-font-size-m,var(--ha-font-size-m,14px))',fontSizeL:'var(--busch-font-size-l,var(--ha-font-size-l,16px))',
-    // #1320: focus ring colour, hook --busch-focus-color, default theme colour 60 % with the text colour (>= 3:1 on card and
-    // secondary surface, light/dark: #03a9f4 5.30/8.24 on the card, 4.21/7.88 on the secondary surface; blue alone was 2.63).
     focusColor:'var(--busch-focus-color,color-mix(in srgb,var(--primary-color,#03a9f4) 60%,var(--primary-text-color,#212121)))'});
   function language(hass,{legacy=false,browser=true}={}) {
     const code=hass?.locale?.language||(legacy&&hass?.language)||(browser&&typeof navigator!=='undefined'&&navigator.language)||'en';
@@ -171,7 +159,6 @@ const BuschUI = (() => {
     } catch(error) {return {ok:false,error};}
   }
   const addClass=(node,name)=>{if(!String(node.className||'').split(/\s+/).includes(name))node.className=((node.className||'')+' '+name).trim();};
-  // M61: level 1 opts the title into the HA card header step (family typography otherwise stays in charge).
   function header({node=document.createElement('div'),titleNode,subtitleNode,label,level}={}) {
     addClass(node,'busch-ui-header');node.setAttribute('role','group');
     const name=label??titleNode?.textContent;if(name)node.setAttribute('aria-label',name);
@@ -180,7 +167,6 @@ const BuschUI = (() => {
     if(subtitleNode)addClass(subtitleNode,'busch-ui-subtitle');
     return node;
   }
-  // The single level-2 step for section headings inside a card (below the card title, aria level 3).
   function sectionHeading({node=document.createElement('div'),text}={}) {
     if(!/^H[1-6]$/.test(node.tagName||'')){node.setAttribute('role','heading');node.setAttribute('aria-level','3');}
     addClass(node,'busch-ui-heading2');if(text!==undefined)node.textContent=text;return node;
@@ -193,7 +179,6 @@ const BuschUI = (() => {
     let binding=actionBindings.get(node);
     if(!binding){
       binding={};actionBindings.set(node,binding);
-      // Keep native keyboard activation and owning tablist arrow navigation.
       for(const type of ['keydown','keyup'])node.addEventListener(type,event=>{if(event.key==='Enter'||event.key===' ')event.stopPropagation();});
       node.addEventListener('click',event=>{event.stopPropagation();if(!node.disabled)binding.onClick?.(event);});
     }
@@ -210,29 +195,23 @@ const BuschUI = (() => {
     const summary=document.createElement('summary');summary.textContent=title;node.appendChild(summary);
     if(content)node.appendChild(content);return node;
   }
-  // M42: double-load safe registration. A second copy of a module (two resource URLs, a cache parameter) keeps
-  // the first class instead of throwing NotSupportedError, and the card picker entry is added only once.
   function register(name,cls,card) {
     if(!name)throw new Error('register requires an element name');if(typeof cls!=='function')throw new Error('register requires an element class');
     const existing=customElements.get(name);if(!existing)customElements.define(name,cls);
     if(card){const list=window.customCards||(window.customCards=[]);if(!list.some(entry=>entry?.type===card.type))list.push(card);}
     return existing||cls;
   }
-  // M28: one history entry per dialog (ui-regeln Regel 2, steps 1-4). Key buschUiDialog, never `dialog`:
-  // HA reads history.state.dialog itself. history.state is a copy, so the own entry is recognised by id.
   let dialogSerial=0;
   function dialogHistory({name='dialog',onClose}={}) {
     const id=String(++dialogSerial)+'-'+Math.random().toString(36).slice(2),history=window.history;let pushed=false,active=true;
-    try{history.pushState({buschUiDialog:{id,name}},'');pushed=true;}catch{/* private mode or rate limit: Escape/close still work */}
+    try{history.pushState({buschUiDialog:{id,name}},'');pushed=true;}catch{}
     const onTop=()=>history.state?.buschUiDialog?.id===id;
     const stop=()=>{active=false;window.removeEventListener('popstate',onPop);};
-    // Back gesture or navigation: the own entry is gone (or there never was one).
     function onPop(){if(!active||(pushed&&onTop()))return;stop();onClose?.('back');}
     window.addEventListener('popstate',onPop);
     return {get active(){return active},get pushed(){return pushed},id,
       close(){if(!active)return;stop();if(pushed&&onTop())history.back();}};
   }
-  // M28/R04: Tab and Shift+Tab cycle inside root, stray focus is pulled back, focus returns on release.
   const FOCUSABLE='button,[href],input,select,textarea,summary,[tabindex],ha-icon-button,ha-button,ha-switch,ha-checkbox,ha-textfield,ha-select,ha-input,ha-slider';
   function deepActive(start=document.activeElement){let active=start;while(active?.shadowRoot?.activeElement)active=active.shadowRoot.activeElement;return active;}
   function focusTrap(root,{initial}={}) {
@@ -248,8 +227,6 @@ const BuschUI = (() => {
     return {items,release({returnFocus=true}={}){if(!live)return;live=false;document.removeEventListener('keydown',onKey,true);document.removeEventListener('focusin',onFocus,true);
       if(returnFocus&&previous&&previous.isConnected!==false)previous.focus?.();}};
   }
-  // M27: one state block for loading/empty/error/offline. The node is a live region from creation;
-  // passing it back updates it in place so the change is announced. Texts come from the card dictionary.
   const STATE_KINDS=Object.freeze({loading:{role:'status',live:'polite',icon:'mdi:timer-sand'},empty:{role:'status',live:'polite',icon:'mdi:inbox-outline'},
     offline:{role:'status',live:'polite',icon:'mdi:lan-disconnect'},error:{role:'alert',live:'assertive',icon:'mdi:alert-circle-outline'}});
   function stateBlock({node=document.createElement('div'),kind='empty',icon,title,hint,action:act}={}) {
@@ -264,15 +241,6 @@ const BuschUI = (() => {
     const parts=[symbol,text];if(act)parts.push(action({variant:'secondary',...act}));
     node.replaceChildren(...parts);return node;
   }
-  // M62/M63: opt-in base components. --busch-* tokens live on the opt-in classes (no :host: editor styles may sit
-  // in a light DOM style element) and fall back to HA tokens; :where keeps family rules in front. Inner radius: one step, 8 px
-  // (HA --ha-border-radius-md), below the 12 px card radius so nested surfaces read as inside the card.
-  // M26/E6: filled primary and destructive are a tonal fill (theme colour 50 % with the card surface) with the text colour,
-  // destructive text is the error colour mixed 70 % with the text colour: >= 4.5:1 in light and dark for #03a9f4 and #1c76be
-  // (white on #03a9f4 was 2.6:1, #212121 on #1c76be 3.4:1, filled red 4.3/3.8:1). HA blue and red stay as surface and border.
-  // #1320/M79: coloured symbols reach 3:1 on their surface (WCAG 1.4.11): notice icons are the tone colour 60 % with the text
-  // colour on the notice surface (light/dark info 4.72/7.25, warning 3.34/9.53, error 6.03/5.90; were 2.44, 1.56, 3.41), the text
-  // button is the theme colour 60 % with the text colour on the card (5.30/8.24, #1c76be 7.98/6.15; was 2.63, #1c76be dark 3.56).
   const styles=`
 :where(.busch-btn,.busch-chip,.busch-notice,.busch-kv,.busch-state,.busch-dialog){--busch-space-1:var(--ha-space-1,4px);--busch-space-2:var(--ha-space-2,8px);--busch-space-3:var(--ha-space-3,12px);--busch-space-4:var(--ha-space-4,16px);--busch-font-size-s:var(--ha-font-size-s,12px);--busch-font-size-m:var(--ha-font-size-m,14px);--busch-font-size-l:var(--ha-font-size-l,16px);--busch-radius-inner:var(--ha-border-radius-md,8px);--busch-font-weight-medium:var(--ha-font-weight-medium,500)}
 :where(.busch-btn){display:inline-flex;align-items:center;justify-content:center;gap:var(--busch-space-2,8px);box-sizing:border-box;min-height:44px;min-width:44px;max-width:100%;padding:0 var(--busch-space-3,12px);border:1px solid transparent;border-radius:var(--busch-radius-inner,8px);background:transparent;color:var(--primary-text-color,#212121);font:inherit;font-weight:var(--busch-font-weight-medium,500);cursor:pointer}
@@ -309,10 +277,6 @@ const BuschUI = (() => {
 :where(.busch-dialog-foot) :where([data-variant=destructive]:not(:last-child)){margin-inline-end:auto}
 @media (max-width:449px),(max-height:499px){:where(.busch-dialog){width:100%;max-width:none;min-height:90vh;max-height:100vh;border-radius:var(--ha-card-border-radius,12px) var(--ha-card-border-radius,12px) 0 0}:where(.busch-dialog-foot){margin-top:auto}}
 `;
-  // Scoped bases: family layout/grid/padding and domain presentation override
-  // these fundamentals. No global selectors or services in shared primitives.
-  // The action base comes before the base components: an element with both classes (BuschUI.action on a .busch-btn) gets
-  // the busch-btn frame, radius and surface (all :where rules have zero specificity, so source order decides).
   const actionStyles=`
 :where(.busch-ui-action){border:0;border-radius:var(--ha-card-border-radius,12px);padding:var(--ha-space-2,8px) var(--ha-space-3,12px);color:var(--primary-text-color,#212121);background:var(--secondary-background-color,#eeeeee);box-sizing:border-box;min-height:44px;min-width:44px;max-width:100%;font:inherit;cursor:pointer}
 :where(.busch-ui-action):focus-visible{outline:2px solid ${tokens.focusColor};outline-offset:2px}
@@ -322,8 +286,6 @@ const BuschUI = (() => {
 :where(.busch-ui-action[data-variant=quiet]),:where(.busch-ui-action[data-variant=icon-only]),:where(.busch-ui-action[data-variant=overflow]){background:transparent}
 :where(.busch-ui-action):disabled{cursor:default;opacity:0.5}
 `;
-  // M26/E6: error and offline state icons mix the status colour 70 % with the text colour like the destructive text:
-  // error 6.56/5.46:1, offline 3.42/9.60:1 on the card (light/dark render themes).
   const cardStyles=actionStyles+styles+`
 .busch-ui-header{min-width:0}.busch-ui-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :where(.busch-ui-title[data-level="1"]){font-size:var(--ha-card-header-font-size,var(--ha-font-size-2xl,24px));font-weight:var(--ha-font-weight-medium,500);color:var(--primary-text-color,#212121)}
@@ -336,8 +298,6 @@ const BuschUI = (() => {
 .busch-state-title{font-weight:var(--ha-font-weight-medium,500);overflow-wrap:anywhere}
 .busch-state-hint{color:var(--secondary-text-color,#727272);font-size:var(--ha-font-size-s,12px);overflow-wrap:anywhere}
 `;
-  // #1320 (Etappe I): the validation text is the error colour 70 % with the text colour like the destructive text, >= 4.5:1 on
-  // the card and the secondary surface in light and dark (light/dark card 6.56/5.46; red alone was 4.29/3.97).
   const editorStyles=cardStyles+`
 :host(.busch-ui-editor),.busch-ui-editor{display:block;min-width:0;color:var(--primary-text-color,#212121);font:inherit}
 :host(.busch-ui-editor) ha-form,.busch-ui-editor ha-form{display:block;min-width:0}.busch-ui-section{min-width:0}
@@ -379,15 +339,14 @@ const BuschUI = (() => {
  * runtime via Symbol.for("busch.cards.core"); the first bundle to load owns it.
  * Source: hacs/shared-core/busch-core.js. Never edit inside the markers; change the
  * source and run hacs/scripts/sync-shared-ui.py --write. Public API major: 1. */
-/* BEGIN BUSCH SHARED CORE 1.5.2 sha256:ad2fbb71978c97904f6900fdf8148f0a3e7f71c141e3a40648bac09d73ac06f2 */
-const BUSCH_CORE_STAMP = Object.freeze({ version: "1.5.2", sourceHash: "ad2fbb71978c" });
+/* BEGIN BUSCH SHARED CORE 1.5.2 sha256:e441d2af6b66a7da421dd3260e474354cc469be6ae9685cb6282381a6d99042a */
+const BUSCH_CORE_STAMP = Object.freeze({ version: "1.5.2", sourceHash: "e441d2af6b66" });
 /* Busch Cards Core 1.5.2. Raise this version whenever the core content changes; the sync stamps it with the source hash. */
 const BUSCH_CORE_KEY = Symbol.for("busch.cards.core");
 const BUSCH_REGISTRY_IDS = { entity: "entity_id", device: "id", area: "area_id", floor: "floor_id", label: "label_id" };
 function buschCoreMap(rows, key) {
   return new Map((Array.isArray(rows) ? rows : Object.values(rows || {})).map(row => [row[key], row]));
 }
-// M11: equal content of two registry collections (object or array rows, same order), for the display registries after a reconnect.
 function buschCoreSameRows(a, b) {
   if (a === b) return true;
   const rows = value => Array.isArray(value) ? value : Object.values(value || {}), x = rows(a), y = rows(b);
@@ -423,7 +382,6 @@ class BuschEntityIndex {
     this.entities = new Map(); this.devices = new Map(); this.areas = new Map(); this.floors = new Map(); this.labels = new Map(); this.registry = new Map(); this.states = new Map(); this.order = new Map(); this.nextOrder = 0;
     this.indices = Object.fromEntries(["domain", "state", "integration", "config_entry", "device", "area", "floor", "label", "manufacturer", "model", "entity_category"].map(key => [key, new Map()]));
     this.deviceIndices = { via_device_id: new Map(), config_entry_id: new Map() };
-    // #641: Versionen je Gerät ("#"+entity_id ohne Gerät) und Epoche je rebuild() für track()/unchanged().
     this.devVersion = new Map(); this.epoch = 0;
   }
   keys(info) {
@@ -459,13 +417,11 @@ class BuschEntityIndex {
     for (const id of new Set([...this.states.keys(), ...this.registry.keys()])) this.update(id, this.states.get(id));
   }
 }
-/* Internal declarative API; auto-entities compatibility is an adapter. */
 function buschCoreKey(value) {
   if (Array.isArray(value)) return '[' + value.map(buschCoreKey).join(',') + ']';
   if (value && typeof value === 'object') return '{' + Object.keys(value).sort().map(key => JSON.stringify(key) + ':' + buschCoreKey(value[key])).join(',') + '}';
   return JSON.stringify(value);
 }
-/* Shared editor contract for the standalone Busch bundle. */
 function buschEditorCopy(value){return BuschUI.cloneConfig(value);}
 function buschEditorUpdate(config,patch){return BuschUI.updateConfig(config,patch);}
 function buschEditorUpdatePath(config,path,value){return BuschUI.updateConfigPath(config,path,value);}
@@ -565,8 +521,6 @@ class BuschQueryEngine {
     }
     query.metrics.executionMs = performance.now() - start;
   }
-  // M4: changes are collected per microtask; each query evaluates a bundle once and notifies its subscribers at most once.
-  // An entity keeps its first old and its latest next info, so no ID is lost and the order inside a bundle does not matter.
   changed({ id, old, next }) {
     const known = this.pending.get(id);
     this.pending.set(id, known ? { id, old: known.old, next } : { id, old, next });
@@ -619,7 +573,6 @@ class BuschCardsCore {
     this.registry = new BuschRegistryCache(null, (name, map) => {
       this.index[name === "entity" ? "registry" : name === "device" ? "devices" : name === "area" ? "areas" : name === "floor" ? "floors" : "labels"] = map;
       this.lastErrors.delete(name);
-      // #641: Mehrere Registerladungen bauen den Index höchstens einmal je Mikrotask neu.
       if (!this._rebuildQueued) { this._rebuildQueued = true; Promise.resolve().then(() => { this._rebuildQueued = false; this.index.rebuild(); this.engine?.refresh(); }); }
       this.notifyRegistry();
     });
@@ -641,7 +594,6 @@ class BuschCardsCore {
   getEntity(id) { const entity = this.entities.get(id); if (this._track) this._track.add(entity?.device_id || "#" + id); return entity; }
   getDevice(id) { return this.devices.get(id); }
   getDeviceEntities(id) { if (this._track) this._track.add(id); return [...(this.index.indices.device.get(id) || [])].map(entity => this.entities.get(entity)); }
-  // #641: Merkt sich, welche Geräte/Entitäten fn() über getEntity/getDeviceEntities liest; unchanged() prüft deren Versionen.
   track(fn) {
     const outer = this._track, read = new Set(); this._track = read;
     try { fn(); } finally { this._track = outer; if (outer) for (const key of read) outer.add(key); }
@@ -661,10 +613,8 @@ class BuschCardsCore {
       const languageChanged = this._language !== buschCoreKey(hass.locale || hass.language);
       this.hass = hass; this.registry.hass = hass; this._language = buschCoreKey(hass.locale || hass.language);
       if (languageChanged) this.engine.refresh();
-      // Registries follow their own events; without them the display registries of the frontend are the source.
       if (!this._registryLive && [hass.entities, hass.devices, hass.areas, hass.floors].some((value, index) => value !== this._display[index])) this.seed(hass);
       else if (this._registryLive) this.checkDisplay(hass);
-      // M10: one state source. Until the entity stream delivers, hass.states (compared by reference); then the stream alone.
       if (!this.streaming && this._states !== hass.states) this.syncStates(hass.states || {});
       return;
     }
@@ -681,7 +631,6 @@ class BuschCardsCore {
       };
       for (const name of Object.keys(BUSCH_REGISTRY_IDS)) subscribe(`${name}_registry_updated`, event => {
         this._dirtyRegistries ||= new Set(); this._dirtyEntities ||= new Map();
-        // M11: an entity event with a known action and id updates only that entry; anything else loads the full list.
         const data = event?.data;
         if (name === "entity" && ["create", "update", "remove"].includes(data?.action) && typeof data.entity_id === "string") {
           if (typeof data.old_entity_id === "string" && data.old_entity_id !== data.entity_id) this._dirtyEntities.set(data.old_entity_id, "remove");
@@ -695,9 +644,6 @@ class BuschCardsCore {
         }, 50);
       });
       if (typeof connection.addEventListener === "function") {
-        // After a reconnect the socket library resubscribes subscribe_entities; its next message is a full state again.
-        // M11: loaded registries stay. Only a load that was in flight or failed starts again; the others wait until the
-        // frontend hands over display registries with other content (checkDisplay), as their events may have been missed.
         const onReady = () => {
           if (generation !== this.generation) return;
           this._entitiesFull = true; this.subscribeEntities(connection, generation);
@@ -713,8 +659,6 @@ class BuschCardsCore {
     }
     this.ready = typeof hass.callWS === "function" ? this.refreshRegistries() : Promise.resolve();
   }
-  // M11: the first new display registry after a reconnect is the frontend's fresh copy. A registry loads its full list
-  // only when that copy differs in content from the one seen before the reconnect; labels follow once with any change.
   checkDisplay(hass) {
     const shown = [hass.entities, hass.devices, hass.areas, hass.floors], stale = this._staleDisplay, names = [];
     this._shown = shown;
@@ -728,12 +672,6 @@ class BuschCardsCore {
     if (stale.every(value => value === null)) this._staleDisplay = null;
     if (names.length) this.refreshRegistries(names, true);
   }
-  // M11: fields the cards read from the full entity registry that hass.entities (display registry) lacks:
-  // unique_id (FRITZ and Unraid roles), disabled_by (the display list leaves disabled entities out), hidden_by (display
-  // has only a flag), config_entry_id (index, integration rule, Unraid entry) and name (display falls back to the
-  // original name). So the core keeps the full entries; an entity event fetches only its entry with
-  // config/entity_registry/get (no admin needed, like list). Removals are applied locally; many changes at once,
-  // an in-flight full list or a failed get fall back to the full list as before.
   refreshEntityEntries(entries) {
     if (entries.length > 25 || this._refreshing?.has("entity") || typeof this.hass?.callWS !== "function") return this.refreshRegistries(["entity"], true);
     const generation = this.generation, hass = this.hass;
@@ -750,15 +688,11 @@ class BuschCardsCore {
       }).catch(() => { if (generation === this.generation) return this.refreshRegistries(["entity"], true); });
     }));
   }
-  // One entry into a new registry map (its identity marks a registry change for caches) and the index; queries get it
-  // bundled through engine.changed, registry listeners once per microtask.
   applyEntityEntry(id, entry) {
     const registry = new Map(this.index.registry);
     if (entry) registry.set(id, entry); else if (!registry.delete(id)) return;
     this.index.registry = registry; this.applyState(id, this.index.states.get(id)); this.notifyDevices(); this.notifyRegistry();
   }
-  // M10: compressed subscribe_entities; its first message is the full state, so no get_states is needed. A rejected
-  // subscription leaves hass.states as the source and is tried again at the next ready.
   subscribeEntities(connection, generation) {
     if (this._entitiesActive || typeof connection?.subscribeMessage !== "function") return;
     this._entitiesActive = true; this._entitiesFull = true;
@@ -766,11 +700,7 @@ class BuschCardsCore {
       if (generation !== this.generation) unsubscribe(); else this.unsubscribers.push(unsubscribe);
     }).catch(error => { if (generation === this.generation) { this._entitiesActive = false; this.streaming = false; this.lastErrors.set("states", error); } });
   }
-  // True when the index is current for this hass: fed by the entity stream, or synced with exactly its states.
-  // Cards may then trust track/unchanged (Unraid #641 guard, device card M15).
   synced(hass) { return !!hass && this.connection === (hass.connection || hass) && (!!this.streaming || this._states === hass.states); }
-  // M10: one subscribe_entities message (a: added/full, c: changed with +/-, r: removed), decoded like
-  // home-assistant-js-websocket does for hass.states. A full message replaces the index; equal states keep their object.
   applyEntities(message) {
     if (!message || typeof message !== "object") return;
     const known = this.index.states, next = new Map(), full = this._entitiesFull, added = message.a || {};
@@ -803,8 +733,6 @@ class BuschCardsCore {
     for (const [id, state] of next) this.applyState(id, state || undefined);
     this.notifyDevices();
   }
-  // Fallback without the stream (and until its first message): one pass over the new states object (Map lookups, no id
-  // set); removed ids are searched only when fewer known ids were seen. Every change goes through engine.changed (M4).
   syncStates(states) {
     const known = this.index.states, ids = [];
     let seen = 0;
@@ -818,7 +746,6 @@ class BuschCardsCore {
     for (const id of ids) this.applyState(id, states[id]);
     this.notifyDevices();
   }
-  // One state change into the index; queries get it bundled per microtask through engine.changed (M4).
   applyState(id, state) {
     this.metrics.stateUpdates++; const change = this.index.update(id, state); this.engine?.changed(change);
     for (const device of [change.old?.device_id, change.next?.device_id]) if (device && this._deviceListeners.has(device)) this._dirtyDevices.add(device);
@@ -864,7 +791,6 @@ class BuschCardsCore {
   loadFloorRegistry() { return this.registry.load("floor"); }
   loadLabelRegistry() { return this.registry.load("label"); }
   watch(callback) { this._listeners.add(callback); return () => this._listeners.delete(callback); }
-  // #641: Freigabe erst nach 30 s Schonfrist; ein neues retain() bricht sie ab (erneutes Öffnen des Kartenwählers holt sonst wieder alles).
   retain(hass) {
     if (this._releaseTimer) { clearTimeout(this._releaseTimer); this._releaseTimer = null; } this.attach(hass); this.users++; let released = false;
     return () => {
@@ -883,34 +809,26 @@ class BuschCardsCore {
   }
 }
 let buschCoreConflictReported = false;
-// bundleName: the calling bundle (e.g. "busch-cards"); the creating bundle is kept on the core, a conflict names both.
 function ensureBuschCore(requiredApiVersion = 1, bundleName = "unknown") {
   const major = Number(String(requiredApiVersion).split(".")[0]);
   if (major !== 1) throw new Error(`Busch Cards Core API ${major} is incompatible with API 1 / ist mit API 1 nicht kompatibel.`);
   let core = globalThis[BUSCH_CORE_KEY];
   if (!core) { core = globalThis[BUSCH_CORE_KEY] = new BuschCardsCore(); core.bundle = String(bundleName); }
   if (Number(String(core.apiVersion).split(".")[0]) !== major) throw new Error("Busch Cards Core API mismatch / inkompatible API-Version.");
-  // The first loaded core stays (cards already hold it); a different one is reported once per bundle.
   if (core.sourceHash !== BUSCH_CORE_STAMP.sourceHash && !buschCoreConflictReported) {
     buschCoreConflictReported = true;
-    // A core before 1.5.1 has no bundle/conflicts fields; the warning still names what is known.
     if (Array.isArray(core.conflicts)) core.conflicts.push({ bundle: String(bundleName), version: BUSCH_CORE_STAMP.version, sourceHash: BUSCH_CORE_STAMP.sourceHash });
     console.warn(`Busch Core ${BUSCH_CORE_STAMP.version} (${BUSCH_CORE_STAMP.sourceHash}) from ${bundleName} differs from the loaded core ${core.version} (${core.sourceHash || "unknown"}) from ${core.bundle || "unknown"}; keeping the loaded core. Update busch-cards and ha-unraid-cards together.`);
   }
   return core;
 }
 
-// auto-entities 1.16.1 compatibility semantics, adapted for Busch's shared index.
-// Upstream: https://github.com/thomasloven/lovelace-auto-entities
-// Attribution and MIT permission notice follow this compatibility section.
-// M50: one compiled RegExp per pattern string; patterns come from card configs, so the map stays small and is bounded.
 const BUSCH_SMART_REGEX = new Map();
 function buschSmartRegex(source) {
   let regex = BUSCH_SMART_REGEX.get(source);
   if (!regex) { regex = new RegExp(source); if (BUSCH_SMART_REGEX.size >= 256) BUSCH_SMART_REGEX.clear(); BUSCH_SMART_REGEX.set(source, regex); }
   return regex;
 }
-// Comparison operators in upstream order, built once instead of per call (M50).
 const BUSCH_SMART_OPS = Object.entries({'<=':(a,b)=>a<=b,'>=':(a,b)=>a>=b,'==':(a,b)=>a===b,'!=':(a,b)=>a!==b,'<':(a,b)=>a<b,'>':(a,b)=>a>b,'!':(a,b)=>a!==b,'=':(a,b)=>a===b});
 function buschSmartMatch(value, pattern, now = Date.now()) {
   const checks = [];
@@ -926,8 +844,6 @@ function buschSmartMatch(value, pattern, now = Date.now()) {
       pattern = pattern.replace(age[0], '');
       value = (now - new Date(value).getTime()) / 60000 / (age[1] === 'h' ? 60 : age[1] === 'd' ? 1440 : 1);
     }
-    // Deliberately independent: upstream's overlapping != / ! comparisons
-    // and unescaped glob punctuation are part of the imported config contract.
     for (const [op, test] of BUSCH_SMART_OPS) if (pattern.startsWith(op)) {
       const limit = parseFloat(pattern.slice(op.length)); checks.push(v => test(parseFloat(v), limit));
     }
@@ -1108,7 +1024,6 @@ function buschSmartSnapshot(value) {
   if (value && typeof value === 'object') return Object.freeze(Object.fromEntries(Object.entries(value).map(([key,item])=>[key,buschSmartSnapshot(item)])));
   return value;
 }
-/* Smart Entities: shared incremental membership and final projection. */
 function buschSmartPlan(rule) {
   const constraints = [], groups = new Set(), times = [];
   const walk = (node, safe = true) => {
@@ -1138,7 +1053,6 @@ class BuschSmartQueries {
   query(config, scopeDeviceId) {
     const copy = JSON.parse(JSON.stringify(config)), cacheSpec = {...copy};
     if (!copy.filter?.template) for (const key of ['type','card','card_param','item','item_param','else','show_empty','debug']) delete cacheSpec[key];
-    // M69: eval_js stays for auto-entities compatibility; warn once per card config, also after the query was dropped.
     if ((copy.filter?.include||[]).some(rule=>rule.options?.eval_js===true)) { const configKey = buschCoreKey(cacheSpec); if (!this.evalWarned.has(configKey)) { this.evalWarned.add(configKey); console.warn('Busch Smart: eval_js executes JavaScript in the browser of every viewer of this dashboard; use only your own code.'); } }
     const key = 'smart:' + buschCoreKey(scopeDeviceId?{scopeDeviceId,spec:cacheSpec}:cacheSpec), engine = this.core.engine;
     if (engine.cache.has(key)) return engine.cache.get(key);
@@ -1165,7 +1079,6 @@ class BuschSmartQueries {
   compute(query, ids) {
     const start=performance.now(),now=Date.now(); query.metrics.calculations++;this.core.metrics.queriesRecalculated++;
     let touched=new Set();
-    // M50: ids that were a match before this change; with the matches after it they decide whether the result can change.
     const members=ids&&!query.error?new Set(ids.filter(id=>query.matched.some(set=>set.has(id)))):null;
     for (const [index,rule] of (query.spec.filter?.include||[]).entries()) {
       if (rule.type !== undefined) continue;
@@ -1178,8 +1091,6 @@ class BuschSmartQueries {
       }
     }
     if (!ids) query.deadlines.clear();
-    // Plan every possible age boundary, including excluded and currently absent matches.
-    // include/extraPlans are fixed when the query is created (M50: no per-event allocation).
     const timed=query.timed||=[...query.include,...query.extraPlans].filter(p=>p.times.length);
     for(const id of ids || new Set([...touched,...[...(query.spec.entities||[]),...query.templateRows].map(e=>typeof e==='string'?e.trim():e.entity)])) {
       let deadline=Infinity;const info=this.core.getEntity(id);
@@ -1191,7 +1102,6 @@ class BuschSmartQueries {
     }
     query.nextDeadline=Infinity;for(const at of query.deadlines.values())query.nextDeadline=Math.min(query.nextDeadline,at);
     query.metrics.candidates=touched.size;
-    // M50: no match before and after, and no static or template row: the projection cannot change, skip it.
     if(members&&!ids.some(id=>members.has(id)||query.matched.some(set=>set.has(id)))){
       const isStatic=id=>(query.spec.entities||[]).some(row=>(typeof row==='string'?row.trim():row?.entity)===id)||query.templateRows.some(row=>(typeof row==='string'?row.trim():row?.entity)===id);
       if(!ids.some(isStatic)){query.metrics.projectionsSkipped++;query.metrics.executionMs=performance.now()-start;if(query.subscribers.size)this.startTemplate(query);return;}
@@ -1222,7 +1132,6 @@ class BuschSmartQueries {
     }).catch(error=>{
       if(generation!==query.templateGeneration)return;
       query.error=query.templateError=new Error('template_error');this.notify(query);
-      // M38: a rejected subscription (e.g. during a reconnect) is retried; a template error answer stays until the config changes.
       if(error?.code!=='template_error'){query.templateActive=false;this.scheduleTemplate(query);}
     });
   }
@@ -1237,7 +1146,7 @@ class BuschSmartQueries {
 }
 /* END BUSCH SHARED CORE */
 
-const CARD_VERSION = "0.31.2";
+const CARD_VERSION = "0.31.3";
 
 /*
  * #1011 Kartenwähler: Vorgaben für getStubConfig aus EINEM Durchlauf über
@@ -1280,7 +1189,7 @@ console.info(
 );
 
 
-/* ────────────────────────────────────────────────────────────────────────────
+/*
  * Sprache und Wörterbücher — gemeinsam für alle drei Karten
  *
  * `docs/ui-regeln.md`, Regel 3: jede Karte hat EIN Wörterbuch mit beiden
@@ -1290,7 +1199,7 @@ console.info(
  * Welche Sprache gilt, entscheidet `hass.locale.language`. Der Eintrag im
  * Kartenwähler (`window.customCards`) entsteht aber beim Laden der Datei —
  * da gibt es noch keinen `hass`. Dort entscheidet `navigator.language`.
- * ──────────────────────────────────────────────────────────────────────── */
+ */
 
 /** `de` oder `en` — mehr Sprachen hat diese Datei nicht. */
 function buschSprache(hass) {
@@ -1378,7 +1287,7 @@ function buschZustand(node, spec) {
 }
 
 
-/* ────────────────────────────────────────────────────────────────────────────
+/*
  * busch-schedule-card — Zeitplan-Helfer (`schedule.*`) direkt im Dashboard
  *
  * Der Datenvertrag stammt aus homeassistant/components/schedule/__init__.py
@@ -1393,7 +1302,7 @@ function buschZustand(node, spec) {
  *     ist weg — nachgewiesen: ein Update ohne `icon` liefert den Eintrag ohne
  *     Icon zurück. Deshalb gehen Name, Icon, alle sieben Tage und ein etwaiges
  *     `data` je Block bei jedem Speichern mit.
- * ──────────────────────────────────────────────────────────────────────────── */
+ */
 
 const SCHEDULE_DAYS = [
   "monday",
@@ -2023,7 +1932,7 @@ class BuschScheduleCard extends HTMLElement {
     return labels;
   }
 
-  /* ── Laden und Speichern ────────────────────────────────────────────── */
+  /* ── Laden und Speichern */
 
   async _load(showSpinner) {
     if (!this._hass || !this._config) return;
@@ -2292,7 +2201,7 @@ class BuschScheduleCard extends HTMLElement {
     );
   }
 
-  /* ── Aufbau ─────────────────────────────────────────────────────────── */
+  /* ── Aufbau */
 
   _build() {
     // sink-ok: the only interpolation is the static shared focus token (BuschUI.tokens.focusColor), no data
@@ -3004,7 +2913,7 @@ class BuschScheduleCard extends HTMLElement {
     });
   }
 
-  /* ── Verlauf: Zurück-Taste und Zurück-Geste ──────────────────────────────
+  /* ── Verlauf: Zurück-Taste und Zurück-Geste
    *
    * `docs/ui-regeln.md`, Regel 2: Ein Popup schließt mit der Zurück-Taste,
    * OHNE die Seite zu verlassen. M28: beide Dialoge nutzen dafür den einen
@@ -3012,7 +2921,7 @@ class BuschScheduleCard extends HTMLElement {
    * Dialog, `popstate` schließt, eigenes Schließen gibt den Eintrag nur zurück,
    * wenn er obenauf liegt) und `BuschUI.focusTrap` (Tab bleibt im Dialog).
    * Die Karte selbst ruft kein `pushState` mehr auf.
-   * ────────────────────────────────────────────────────────────────────── */
+   */
 
   /** Name des eigenen Verlaufseintrags eines der beiden Dialoge. */
   _dialogName(dialog) {
@@ -3087,7 +2996,7 @@ class BuschScheduleCard extends HTMLElement {
     setTimeout(() => dialog.classList.remove("wackelt"), 300);
   }
 
-  /* ── Zeichnen ───────────────────────────────────────────────────────── */
+  /* ── Zeichnen */
 
   _renderAll() {
     this._renderHeader();
@@ -3288,7 +3197,7 @@ class BuschScheduleCard extends HTMLElement {
     }
   }
 
-  /* ── Ziehen, Größe ändern, Anlegen ──────────────────────────────────── */
+  /* ── Ziehen, Größe ändern, Anlegen */
 
   _minuteAt(clientX, rect) {
     const ratio = (clientX - rect.left) / rect.width;
@@ -3484,7 +3393,7 @@ class BuschScheduleCard extends HTMLElement {
     this._save();
   }
 
-  /* ── Dialoge ────────────────────────────────────────────────────────── */
+  /* ── Dialoge */
 
   _openBlockDialog(day, index) {
     if (this._readonly) return;
@@ -3765,13 +3674,13 @@ class BuschScheduleCardEditor extends BuschEditorBase {
   }
 }
 
-/* ==========================================================================
+/*
  * busch-calendar-card — Terminliste je Kalendermonat
  *
  * Alle Namen auf oberster Ebene beginnen mit `cal`. Diese Datei hat einen
  * flachen Gueltigkeitsbereich: ein zweites `clamp` oder `formatClock` wuerde
  * die Zeitplan-Karte still kaputtmachen.
- * ========================================================================== */
+ */
 
 /**
  * Erster und letzter Moment des Zielmonats, in lokaler Zeit.
@@ -4374,7 +4283,7 @@ const CAL_STIL = `
   .cal-leermeldung { overflow-wrap:anywhere; min-width:0; }
 `;
 
-/* ────────────────────────────────────────────────────────────────────────────
+/*
  * Der Termin-Dialog von Home Assistant
  *
  * Bis v0.8.0 oeffnete ein Klick auf eine Terminzeile nur den Info-Dialog der
@@ -4410,7 +4319,7 @@ const CAL_STIL = `
  * nachbaut, wuerde nur belegen, dass die Attrappe funktioniert. Deshalb ist
  * jeder einzelne Schritt abgefangen und faellt auf den Entitaets-Dialog
  * zurueck. Ein toter Klick darf dabei NIE herauskommen.
- * ────────────────────────────────────────────────────────────────────────── */
+ */
 
 const CAL_DIALOG_TAG = "dialog-calendar-event-detail";
 /**
@@ -5198,7 +5107,7 @@ class BuschCalendarCard extends HTMLElement {
     this._render();
   }
 
-  /* ── M25/W14.5: month picker ───────────────────────────────────────────
+  /* ── M25/W14.5: month picker
    * The month name opens a picker with the twelve months of one year and
    * year arrows. A choice jumps there (only in this view, like the arrows);
    * Escape, Cancel, the close X, a click on the scrim and Back close it
@@ -5680,7 +5589,7 @@ class BuschCalendarCard extends HTMLElement {
   }
 }
 
-/* ────────────────────────────────────────────────────────────────────────────
+/*
  * Editor der Kalenderkarte.
  *
  * Jede Option aus Abschnitt 5 der Spec steht im Schema — keine existiert nur
@@ -5689,7 +5598,7 @@ class BuschCalendarCard extends HTMLElement {
  * kennt nur flache Zeichenketten. Sie bekommen deshalb ein eigenes Feld
  * darunter, das erst ab dem zweiten Kalender erscheint (ein Punkt, der immer
  * dieselbe Farbe hat, traegt keine Information).
- * ────────────────────────────────────────────────────────────────────────── */
+ */
 
 const SCHEMA_BUSCH_CALENDAR_CARD = [
   { name: "title", selector: { text: {} } },
@@ -5996,7 +5905,7 @@ function leafletLaden() {
 }
 
 
-/* ═══════════════════════════════════════════════════════════════════════════
+/*
  * Karten-Karte — die eingebaute `map`-Karte mit frei wählbaren Kacheln.
  *
  * Der Kniff: Diese Karte baut die Landkarte NICHT nach. Sie erzeugt Home
@@ -6011,7 +5920,7 @@ function leafletLaden() {
  * Der Preis ist eine Abhängigkeit von HA-Interna (`ha-map.leafletMap`).
  * Deshalb gilt: Bricht der Kniff, faellt die Karte auf HAs normale Karte mit
  * deren eigenen Kacheln zurueck — niemals auf eine leere Karte.
- * ═══════════════════════════════════════════════════════════════════════════ */
+ */
 
 /**
  * Kachelvorlagen. Alle ohne Schlüssel nutzbar.
@@ -6742,7 +6651,7 @@ BuschUI.register("busch-map-card", BuschMapCard, {
 });
 BuschUI.register("busch-map-card-editor", BuschMapCardEditor);
 
-/* ────────────────────────────────────────────────────────────────────────────
+/*
  * busch-device-card — eine Entität, ihr ganzes Gerät
  *
  * Spec: docs/superpowers/specs/2026-09-09-geraetekarte-design.md
@@ -6758,7 +6667,7 @@ BuschUI.register("busch-map-card-editor", BuschMapCardEditor);
  * `window.loadCardHelpers()`: `createCardElement({type:"tile", …})` und
  * `createRowElement({entity})`. Diese Datei zeichnet nur Kopfzeile, Chips und
  * Gruppenköpfe. Namensraum: `dev` / `DEV_`.
- * ──────────────────────────────────────────────────────────────────────── */
+ */
 
 const DEV_GRUPPEN_WERTE = ["control", "sensor", "config", "diagnostic"];
 
@@ -7909,7 +7818,7 @@ class BuschDeviceCard extends HTMLElement {
     return buschTexte(TEXTE_BUSCH_DEVICE_CARD, this._hass).texte;
   }
 
-  /* ── Aufbau ─────────────────────────────────────────────────────────── */
+  /* ── Aufbau */
 
   _geruest() {
     if (this._karte) return;
@@ -8118,7 +8027,7 @@ class BuschDeviceCard extends HTMLElement {
     });
   }
 
-  /* ── Zeichnen ───────────────────────────────────────────────────────── */
+  /* ── Zeichnen */
 
   _filterForDevice(deviceId) {
     const filter=this._config.filter,active=filter?.include?.length||filter?.exclude?.length;
