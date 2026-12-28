@@ -215,6 +215,8 @@ Sammlung für alles, was zu keiner eigenen Integration gehört.
 
 ## Geprüft
 
+**28.12.2026 · 0.31.4, Zeitplan-Raster (Issue #1, Tag `v0.31.4`)** — Stundenlineal endet an der Spur (vorher 52 px zu lang), mit Schreibschutz ohne leere Plus-Spalte; Höhe aus dem Inhalt statt fest 6 Rasterzeilen (Karte 461 px, Platz 376 px), `min_rows` 8. Neue Messung `ui_raster` in render-zeitplan.py (Gegenprobe v0.31.3: Exit 1). Abschlusslauf `karten-20261228-233607-ef7197` 32/32 grün (693 Node-Tests), `--beleg-pruefen` gleich (84705ad91111).
+
 **17.12.2026 · 0.31.3, M55-Spielraum (Tag `v0.31.3`)** — geteilte Blöcke ohne Kommentare eingebettet, Zierlinien aus Kommentaren; acorn-AST vorher/nachher gleich bis auf Version (und Kernstempel). Abschlusslauf `karten-20261217-000912-75d7d6` 49/49 grün (1747 Node-Tests), `--beleg-pruefen` gleich (979de69f8949); Bildvergleich Volllauf vorher `karten-20261216-222724-ae04f0` gegen nachher `karten-20261216-230140-beb75b`: 3055/3055 Bilder pixelgleich.
 
 **15.12.2026 · 0.31.2, Restfehler Zeitplan (Tag `v0.31.2`)** — Blockbeschriftung hält 16 px Abstand zu den Griffmarken (Kurzform ab 68 px, volle Spanne ab 108 px; Nur-Lesen unverändert 44/88), neue Messung in render-zeitplan.py (Gegenprobe v0.31.1: 6 Überdeckungen, Exit 1); Zeitfelder übernehmen `color-scheme` aus `hass.themes.darkMode` statt der OS-Präferenz, Uhr-Symbol im dunklen Dialog hell (Pixelprobe vorher RGB ≤ 28, jetzt 255). Abschlusslauf `karten-20261215-122720-a30465` 35/35 grün (busch + Lightcards, 879 Node-Tests), Bildprüfung ok, Beleg gleich.
