@@ -463,6 +463,18 @@ try:
         page.wait_for_timeout(200)
         abgeschaltet = page.evaluate(heute_lesen)
 
+        # Issue #1: the ruler must span exactly the track (with and without the plus column), and the
+        # card must fit the smallest height it allows in HA's sections grid (56 px rows, 8 px gap).
+        raster_lesen = """() => {
+            const c = window.__card, sr = c.shadowRoot, r = (s) => sr.querySelector(s).getBoundingClientRect();
+            const lineal = r('.ruler .scale'), spur = r('.track'), g = c.getGridOptions();
+            const hoehe = Math.ceil(c.getBoundingClientRect().height), platz = g.min_rows * 64 - 8;
+            const verstoesse = [];
+            if (Math.abs(lineal.left - spur.left) > 0.5 || Math.abs(lineal.right - spur.right) > 0.5)
+              verstoesse.push({ lineal: [lineal.left, lineal.right], spur: [spur.left, spur.right] });
+            if (typeof g.rows === 'number' || hoehe > platz) verstoesse.push({ hoehe, platz, rows: g.rows });
+            return { hoehe, platz, verstoesse, ergebnis: verstoesse.length ? 'verletzt' : 'bestanden' };
+        }"""
         lesen_zustand = """() => {
             const sr = window.__card.shadowRoot;
             const sichtbar = (sel) => [...sr.querySelectorAll(sel)]
@@ -480,6 +492,8 @@ try:
         page.evaluate("() => window.__card.setConfig({ ...%s, read_only: true })" % basis)
         page.wait_for_timeout(200)
         gesperrt = page.evaluate(lesen_zustand)
+        raster_gesperrt = regeln.lauf_breiten(page, themen=("light",), messung=lambda p: p.evaluate(raster_lesen))
+        page.set_viewport_size({"width": WIDTH, "height": 1200})
         # Alle Bearbeitungswege versuchen: Block antippen, Plus, Tagesdialog,
         # Ziehen auf der leeren Sonntagsspur und Enter auf einem Block.
         page.evaluate("""() => {
@@ -501,6 +515,8 @@ try:
         page.evaluate("() => window.__card.setConfig(%s)" % basis)
         page.wait_for_timeout(200)
         wieder_frei = page.evaluate(lesen_zustand)
+        raster_frei = regeln.lauf_breiten(page, themen=("light",), messung=lambda p: p.evaluate(raster_lesen))
+        page.set_viewport_size({"width": WIDTH, "height": 1200})
 
         heute_nurlesen = {
             "uhr_mittwoch_1345": mittwoch,
@@ -791,6 +807,7 @@ report = {
     "ui_formular_ausnahme": formular,
     "ui_theme_haken": theme_haken,
     "ui_heute_nurlesen": heute_nurlesen,
+    "ui_raster": {"frei": raster_frei, "nur_lesen": raster_gesperrt},
 }
 (OUT / "report.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
 print(json.dumps(report, indent=2, ensure_ascii=False)[:8000])
@@ -809,6 +826,7 @@ print("Blockdialog Leerflaeche (M76):", json.dumps(
     [{k: m[k] for k in ("breite", "hoehe", "anteil", "vorschau_h", "ergebnis")} for m in leerflaeche],
     ensure_ascii=False))
 print("Heute/Nur-Lesen:", heute_nurlesen["ergebnis"])
+print("Raster:", json.dumps(report["ui_raster"], ensure_ascii=False))
 print("Theme-Haken:", theme_haken["ergebnis"],
       json.dumps({"ohne": theme_haken["ohne_theme"], "mit": theme_haken["mit_theme"]},
                  ensure_ascii=False))
@@ -819,7 +837,8 @@ print("Theme-Haken:", theme_haken["ergebnis"],
 schlecht = (regeln.bewerte(ui) or regeln.bewerte(popup)
             or regeln.bewerte(popup_tag) or regeln.bewerte(formular)
             or regeln.bewerte(dialog_ui) or regeln.bewerte(theme_haken)
-            or regeln.bewerte(heute_nurlesen) or regeln.bewerte(leerflaeche))
+            or regeln.bewerte(heute_nurlesen) or regeln.bewerte(leerflaeche)
+            or regeln.bewerte(report["ui_raster"]))
 # #1326 (M12): loaded through `schedule/subscribe`, without a `schedule/list` before the first edit.
 erste_ws = probe["wsCalls"]
 if "schedule/subscribe" not in erste_ws or "schedule/list" in erste_ws:

@@ -1146,7 +1146,7 @@ class BuschSmartQueries {
 }
 /* END BUSCH SHARED CORE */
 
-const CARD_VERSION = "0.31.3";
+const CARD_VERSION = "0.31.4";
 
 /*
  * #1011 Kartenwähler: Vorgaben für getStubConfig aus EINEM Durchlauf über
@@ -1884,7 +1884,8 @@ class BuschScheduleCard extends HTMLElement {
   }
 
   getGridOptions() {
-    return { columns: 12, rows: 6, min_columns: 6, min_rows: 5 };
+    // No fixed rows: seven 44 px tracks plus a wrapping hint would run into the next card.
+    return { columns: 12, min_columns: 6, min_rows: 8 };
   }
 
   /** Der Textabschnitt der geltenden Sprache. */
@@ -2279,7 +2280,8 @@ class BuschScheduleCard extends HTMLElement {
 
         .ruler {
           display: grid;
-          grid-template-columns: var(--label-col, 40px) 1fr;
+          /* Same columns as .day, so the hours end where the track ends. */
+          grid-template-columns: var(--label-col, 40px) minmax(0, 1fr) 44px;
           align-items: end;
           gap: 0 var(--ha-space-2, 8px);
           height: 16px;
@@ -2368,6 +2370,7 @@ class BuschScheduleCard extends HTMLElement {
         /* M77 (W21): no fading opacity; secondary text reaches >= 3:1 in light and dark, the reason is in title/aria. */
         .day .add-block:disabled { color: var(--secondary-text-color); cursor: not-allowed; }
         .readonly .add-block { display: none; }
+        .readonly .ruler, .readonly .day { grid-template-columns: var(--label-col, 40px) minmax(0, 1fr); }
 
         .track {
           position: relative;
